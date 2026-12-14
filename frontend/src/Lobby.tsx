@@ -1,18 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Countdown from './Countdown'
 
-type LobbyState = { type: 'LOBBY_STATE'; title: string; isHost: boolean; players: string[] }
+type Score = { name: string; score: number }
+type GameState = { title: string; isHost: boolean } & (
+  | { type: 'LOBBY_STATE' | 'GAME_OVER'; scores: Score[] }
+  | { type: 'SCORE_SYNC'; scores: Score[]; answer: string; last: boolean }
+  | { type: 'QUESTION'; number: number; total: number; text: string
+      choices: string[]; secondsLeft: number; answered: boolean }
+)
 
 export default function Lobby({ code, onLeave }: { code: string; onLeave: () => void }) {
-  const [lobby, setLobby] = useState<LobbyState | null>(null)
+  const [game, setGame] = useState<GameState | null>(null)
   const [closed, setClosed] = useState(false)
+  const socket = useRef<WebSocket | null>(null)
 
   useEffect(() => {
     const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
     const ws = new WebSocket(`${protocol}://${location.host}/ws/game/${code}/`)
-    ws.onmessage = e => {
-      const message: LobbyState = JSON.parse(e.data)
-      if (message.type === 'LOBBY_STATE') setLobby(message)
-    }
+    socket.current = ws
+    ws.onmessage = e => setGame(JSON.parse(e.data))
     ws.onclose = () => setClosed(true)
     return () => {
       ws.onmessage = null
@@ -21,16 +27,41 @@ export default function Lobby({ code, onLeave }: { code: string; onLeave: () => 
     }
   }, [code])
 
+  const send = useCallback((message: object) => socket.current?.send(JSON.stringify(message)), [])
+  const sync = useCallback(() => send({ type: 'SYNC' }), [send])
+  const next = () => send({ type: 'NEXT_QUESTION' })
+
   return (
     <section>
-      <h2>{lobby?.title ?? 'Lobby'}</h2>
+      <h2>{game?.title ?? 'Lobby'}</h2>
       <p>Join code: <strong>{code}</strong></p>
-      {closed ? <p role="alert">Not connected. Check the code and try again.</p>
-        : !lobby ? <p role="status">Connecting...</p>
-        : <>
-          <p>{lobby.isHost ? 'You are the host.' : 'Waiting for the host to start.'}</p>
-          <h3>Players ({lobby.players.length})</h3>
-          <ul aria-live="polite">{lobby.players.map(name => <li key={name}>{name}</li>)}</ul>
+      {closed ? <p role="alert">Not connected. Check the code; new players can't join a started game.</p>
+        : !game ? <p role="status">Connecting...</p>
+        : game.type === 'QUESTION' ? <>
+          <p>Question {game.number + 1} of {game.total}</p>
+          <h3>{game.text}</h3>
+          <Countdown key={game.number} seconds={game.secondsLeft} onEnd={sync} />
+          {game.choices.map((choice, i) => (
+            <p key={i}>
+              <button disabled={game.isHost || game.answered}
+                onClick={() => send({ type: 'ANSWER_SUBMIT', number: game.number, choice: i })}>
+                {choice}
+              </button>
+            </p>
+          ))}
+          {game.answered && <p role="status">Answer locked in.</p>}
+        </> : <>
+          {game.type === 'SCORE_SYNC' && <p role="status">Correct answer: {game.answer}</p>}
+          {game.type === 'GAME_OVER' && <h3>Final results</h3>}
+          <h3>Players ({game.scores.length})</h3>
+          <ol>{game.scores.map(s => <li key={s.name}>{s.name}: {s.score}</li>)}</ol>
+          {game.isHost && game.type !== 'GAME_OVER' && (
+            <button onClick={next} disabled={game.scores.length === 0}>
+              {game.type === 'LOBBY_STATE' ? 'Start game'
+                  : game.type === 'SCORE_SYNC' && game.last ? 'Show final results'
+                  : 'Next question'}
+            </button>
+          )}
         </>}
       <button onClick={onLeave}>Leave lobby</button>
     </section>

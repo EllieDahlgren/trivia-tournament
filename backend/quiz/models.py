@@ -20,6 +20,8 @@ def new_code():
 class Game(models.Model):
     quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE)
     code = models.CharField(max_length=6, unique=True, default=new_code)
+    current = models.SmallIntegerField(default=-1)  # -1 means still in the lobby
+    ends_at = models.DateTimeField(null=True, blank=True)
 
 
 class Player(models.Model):
@@ -29,3 +31,11 @@ class Player(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["game", "user"], name="one_player_per_game")]
+
+class Answer(models.Model):
+    player = models.ForeignKey(Player, on_delete=models.CASCADE)
+    question = models.ForeignKey(Question, on_delete=models.CASCADE)
+    choice = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["player", "question"], name="one_answer")]
