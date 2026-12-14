@@ -5,7 +5,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
-from .models import Question, Quiz
+from .models import Game, Question, Quiz
 from .views import error
 
 
@@ -91,3 +91,10 @@ def quiz_detail(request, quiz_id):
             return error("Check the title and questions.")
         save_quiz(quiz, *cleaned)
     return JsonResponse(quiz_data(quiz))
+
+@require_http_methods(["POST"])
+def create_game(request, quiz_id):
+    if not request.user.is_authenticated:
+        return error("Please log in.", 401)
+    quiz = get_object_or_404(Quiz, id=quiz_id, owner=request.user)
+    return JsonResponse({"code": Game.objects.create(quiz=quiz).code}, status=201)

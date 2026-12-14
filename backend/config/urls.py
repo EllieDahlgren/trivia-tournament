@@ -12,4 +12,5 @@ urlpatterns = [
     path("api/logout/", views.logout_view),
     path("api/quizzes/", quiz_views.quiz_list),
     path("api/quizzes/<int:quiz_id>/", quiz_views.quiz_detail),
+    path("api/quizzes/<int:quiz_id>/host/", quiz_views.create_game),
 ]

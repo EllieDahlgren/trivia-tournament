@@ -3,11 +3,14 @@ import { api } from './api'
 import type { User } from './api'
 import AuthForm from './AuthForm'
 import Quizzes from './Quizzes'
+import JoinForm from './JoinForm'
+import Lobby from './Lobby'
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
+  const [code, setCode] = useState('')
 
   useEffect(() => {
     api('/api/me/')
@@ -20,6 +23,7 @@ export default function App() {
     try {
       await api('/api/logout/', {})
       setUser(null)
+      setCode('')
       setMessage('')
     } catch {
       setMessage('Log out failed. Please try again.')
@@ -34,7 +38,10 @@ export default function App() {
         <>
           <p>Signed in as {user.username}</p>
           <button onClick={logOut}>Log out</button>
-          <Quizzes />
+          {code ? <Lobby code={code} onLeave={() => setCode('')} /> : <>
+            <JoinForm onJoin={setCode} />
+            <Quizzes onHost={setCode} />
+          </>}
         </>
       ) : <AuthForm onLogin={setUser} />}
     </main>

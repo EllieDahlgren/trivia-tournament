@@ -6,7 +6,7 @@ import type { Quiz } from './quiz'
 
 type Summary = { id: number; title: string }
 
-export default function Quizzes() {
+export default function Quizzes({ onHost }: { onHost: (code: string) => void }) {
   const [quizzes, setQuizzes] = useState<Summary[] | null>(null)
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<Quiz | null>(null)
@@ -27,6 +27,15 @@ export default function Quizzes() {
       setMessage('')
     } catch {
       setMessage('Could not open that quiz.')
+    }
+  }
+
+  async function host(id: number) {
+    try {
+      const data = await request<{ code: string }>(`/api/quizzes/${id}/host/`, 'POST')
+      onHost(data.code)
+    } catch {
+      setMessage('Could not create a lobby.')
     }
   }
 
@@ -59,6 +68,7 @@ export default function Quizzes() {
           {quizzes.map(q => (
             <li key={q.id}>
               {q.title}{' '}
+              <button onClick={() => host(q.id)}>Host</button>{' '}
               <button onClick={() => edit(q.id)}>Edit</button>{' '}
               <button onClick={() => remove(q)}>Delete</button>
             </li>
