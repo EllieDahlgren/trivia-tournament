@@ -1,3 +1,4 @@
+from django.db.models.functions import Greatest, Least
 from django.contrib.auth.models import User
 from django.db import models
 import secrets
@@ -22,6 +23,7 @@ class Game(models.Model):
     code = models.CharField(max_length=6, unique=True, default=new_code)
     current = models.SmallIntegerField(default=-1)  # -1 means still in the lobby
     ends_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
 
 
 class Player(models.Model):
@@ -39,3 +41,17 @@ class Answer(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["player", "question"], name="one_answer")]
+
+class Profile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    bio = models.CharField(max_length=200, blank=True)
+
+class Friendship(models.Model):
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    receiver = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    accepted = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            Least("sender", "receiver"), Greatest("sender", "receiver"),
+            name="one_friendship")]

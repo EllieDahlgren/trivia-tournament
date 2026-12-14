@@ -74,6 +74,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             if game.current < len(questions):
                 limit = questions[game.current].time_limit
                 game.ends_at = timezone.now() + timedelta(seconds=limit)
+            else:
+                game.finished_at = timezone.now()
             game.save()
 
     @database_sync_to_async
