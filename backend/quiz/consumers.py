@@ -8,6 +8,14 @@ from django.utils import timezone
 
 from .models import Answer, Game, Player
 
+import random
+
+from django.conf import settings
+
+def choice_order(game, question):
+    order = [0, 1, 2, 3]
+    random.Random(f"{settings.SECRET_KEY}-{game.id}-{question.id}").shuffle(order)
+    return order
 
 class GameConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
@@ -36,6 +44,9 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             await self.broadcast()
         elif kind == "SYNC":
             await self.game_update({})
+        elif kind == "TOGGLE_TEACHER":
+            await self.toggle_teacher()
+            await self.broadcast()
 
     async def broadcast(self):
         await self.channel_layer.group_send(self.group, {"type": "game.update"})
@@ -89,6 +100,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             if player is None or number != game.current or not 0 <= game.current < len(questions):
                 return
             question = questions[game.current]
+            choice = choice_order(game, question)[choice]
             left = (game.ends_at - timezone.now()).total_seconds()
             if left <= 0:
                 return
@@ -106,6 +118,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         players = game.players.select_related("user").order_by("-score", "id")
         data = {"title": game.quiz.title, "isHost": game.quiz.owner_id == self.user.id}
         scores = [{"name": p.user.username, "score": p.score} for p in players]
+        data["isPlayer"] = any(p.user_id == self.user.id for p in players)
         if game.current < 0:
             return {**data, "type": "LOBBY_STATE", "scores": scores}
         if game.current >= len(questions):
@@ -116,7 +129,17 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                     "answer": question.choices[question.correct_index],
                     "last": game.current == len(questions) - 1}
         return {**data, "type": "QUESTION", "number": game.current,
-                "total": len(questions), "text": question.text, "choices": question.choices,
+                "total": len(questions), "text": question.text, "choices": [question.choices[i] for i in choice_order(game, question)],
                 "secondsLeft": (game.ends_at - timezone.now()).total_seconds(),
                 "answered": Answer.objects.filter(question=question, player__user=self.user,
                                                   player__game=game).exists()}
+
+    @database_sync_to_async
+    def toggle_teacher(self):
+        with transaction.atomic():
+            game = Game.objects.select_for_update().get(id=self.game_id)
+            if game.quiz.owner_id != self.user.id or game.current >= 0:
+                return
+            player, created = Player.objects.get_or_create(game=game, user=self.user)
+            if not created:
+                player.delete()

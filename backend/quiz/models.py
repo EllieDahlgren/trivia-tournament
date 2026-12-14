@@ -55,3 +55,11 @@ class Friendship(models.Model):
         constraints = [models.UniqueConstraint(
             Least("sender", "receiver"), Greatest("sender", "receiver"),
             name="one_friendship")]
+
+class Invite(models.Model):
+    game = models.ForeignKey(Game, on_delete=models.CASCADE)
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    receiver = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["game", "receiver"], name="one_invite")]

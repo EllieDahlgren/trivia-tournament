@@ -7,6 +7,7 @@ import JoinForm from './JoinForm'
 import Lobby from './Lobby'
 import Profile from './Profile'
 import Quizzes from './Quizzes'
+import Invites from './Invites'
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
@@ -49,6 +50,7 @@ export default function App() {
               <button onClick={() => setPage('profile')}
                 aria-current={page === 'profile' ? 'page' : undefined}>Profile</button>
             </nav>
+            <Invites onJoin={setCode} />
             {page === 'play' ? <>
               <JoinForm onJoin={setCode} />
               <Quizzes onHost={setCode} />

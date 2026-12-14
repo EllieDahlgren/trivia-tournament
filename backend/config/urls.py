@@ -1,9 +1,7 @@
 from django.contrib import admin
 from django.urls import path
-from quiz import quiz_views
-from quiz import views
-from quiz import profile_views
-from quiz import friend_views
+
+from quiz import friend_views, invite_views, profile_views, quiz_views, views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -18,4 +16,7 @@ urlpatterns = [
     path("api/history/", profile_views.history),
     path("api/friends/", friend_views.friends),
     path("api/friends/<int:link_id>/", friend_views.friend_detail),
+    path("api/games/<str:code>/invite/", invite_views.send_invite),
+    path("api/invites/", invite_views.invites),
+    path("api/invites/<int:invite_id>/", invite_views.dismiss),
 ]

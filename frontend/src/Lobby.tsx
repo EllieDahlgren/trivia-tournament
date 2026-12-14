@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Countdown from './Countdown'
+import InviteFriends from './InviteFriends'
 
 type Score = { name: string; score: number }
-type GameState = { title: string; isHost: boolean } & (
+type GameState = { title: string; isHost: boolean; isPlayer: boolean } & (
   | { type: 'LOBBY_STATE' | 'GAME_OVER'; scores: Score[] }
   | { type: 'SCORE_SYNC'; scores: Score[]; answer: string; last: boolean }
   | { type: 'QUESTION'; number: number; total: number; text: string
@@ -35,6 +36,14 @@ export default function Lobby({ code, onLeave }: { code: string; onLeave: () => 
     <section>
       <h2>{game?.title ?? 'Lobby'}</h2>
       <p>Join code: <strong>{code}</strong></p>
+      {!closed && game?.type === 'LOBBY_STATE' && <>
+        {game.isHost && <label>
+          <input type="checkbox" checked={!game.isPlayer}
+            onChange={() => send({ type: 'TOGGLE_TEACHER' })} />
+          Teacher mode (run the game without playing)
+        </label>}
+        <InviteFriends code={code} />
+      </>}
       {closed ? <p role="alert">Not connected. Check the code; new players can't join a started game.</p>
         : !game ? <p role="status">Connecting...</p>
         : game.type === 'QUESTION' ? <>
@@ -43,7 +52,7 @@ export default function Lobby({ code, onLeave }: { code: string; onLeave: () => 
           <Countdown key={game.number} seconds={game.secondsLeft} onEnd={sync} />
           {game.choices.map((choice, i) => (
             <p key={i}>
-              <button disabled={game.isHost || game.answered}
+              <button disabled={!game.isPlayer || game.answered}
                 onClick={() => send({ type: 'ANSWER_SUBMIT', number: game.number, choice: i })}>
                 {choice}
               </button>
@@ -58,8 +67,8 @@ export default function Lobby({ code, onLeave }: { code: string; onLeave: () => 
           {game.isHost && game.type !== 'GAME_OVER' && (
             <button onClick={next} disabled={game.scores.length === 0}>
               {game.type === 'LOBBY_STATE' ? 'Start game'
-                  : game.type === 'SCORE_SYNC' && game.last ? 'Show final results'
-                  : 'Next question'}
+                : game.type === 'SCORE_SYNC' && game.last ? 'Show final results'
+                : 'Next question'}
             </button>
           )}
         </>}
