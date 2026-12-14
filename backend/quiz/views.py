@@ -9,6 +9,7 @@ from django.db import IntegrityError
 from django.http import JsonResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
+from django.core.cache import cache
 
 
 def error(message, status=400):
@@ -63,9 +64,16 @@ def login_view(request):
     credentials = read_credentials(request)
     if credentials is None:
         return error("Username and password are required.")
-    user = authenticate(request, username=credentials[0], password=credentials[1])
+    username, password = credentials
+    key = f"login:{request.META.get('REMOTE_ADDR')}:{username.lower()[:25]}"
+    tries = cache.get(key, 0)
+    if tries >= 5:
+        return error("Too many attempts. Try again in 5 minutes.", 429)
+    user = authenticate(request, username=username, password=password)
     if user is None:
+        cache.set(key, tries + 1, 300)
         return error("Invalid username or password.", 401)
+    cache.delete(key)
     login(request, user)
     return JsonResponse({"user": user_data(user)})
 
