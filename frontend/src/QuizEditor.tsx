@@ -33,7 +33,14 @@ export default function QuizEditor({ initial, onDone }: { initial: Quiz; onDone:
         <input value={quiz.title} maxLength={100} required
           onChange={e => setQuiz({ ...quiz, title: e.target.value })} />
       </label>
-
+      <p>
+        <label>
+          <input type="checkbox" checked={quiz.is_public ?? false}
+            onChange={e => setQuiz({ ...quiz, is_public: e.target.checked })} />
+          {' '}Public (anyone can host this quiz)
+        </label>
+      </p>
+      
       {quiz.questions.map((q, i) => (
         <fieldset key={i}>
           <legend>Question {i + 1}</legend>

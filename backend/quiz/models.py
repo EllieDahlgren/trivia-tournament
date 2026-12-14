@@ -7,6 +7,7 @@ class Quiz(models.Model):
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
     title = models.CharField(max_length=100)
     created_at = models.DateTimeField(auto_now_add=True)
+    is_public = models.BooleanField(default=False)
 
 class Question(models.Model):
     quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name="questions")
@@ -24,6 +25,7 @@ class Game(models.Model):
     current = models.SmallIntegerField(default=-1)  # -1 means still in the lobby
     ends_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+    host = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+", null=True)
 
 
 class Player(models.Model):

@@ -59,7 +59,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         game = Game.objects.select_related("quiz").filter(code=code).first()
         if game is None:
             return None
-        is_host = game.quiz.owner_id == self.user.id
+        is_host = game.host_id == self.user.id
         if not is_host and not game.players.filter(user=self.user).exists():
             if game.current >= 0:  # no new players after the start
                 return None
@@ -74,7 +74,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
     def next_question(self):
         with transaction.atomic():
             game = Game.objects.select_for_update().get(id=self.game_id)
-            if game.quiz.owner_id != self.user.id or not game.players.exists():
+            if game.host_id != self.user.id or not game.players.exists():
                 return
             questions = list(game.quiz.questions.order_by("id"))
             if game.current >= len(questions):
@@ -116,7 +116,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         game = Game.objects.select_related("quiz").get(id=self.game_id)
         questions = list(game.quiz.questions.order_by("id"))
         players = game.players.select_related("user").order_by("-score", "id")
-        data = {"title": game.quiz.title, "isHost": game.quiz.owner_id == self.user.id}
+        data = {"title": game.quiz.title, "isHost": game.host_id == self.user.id}
         scores = [{"name": p.user.username, "score": p.score} for p in players]
         data["isPlayer"] = any(p.user_id == self.user.id for p in players)
         if game.current < 0:
@@ -138,7 +138,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
     def toggle_teacher(self):
         with transaction.atomic():
             game = Game.objects.select_for_update().get(id=self.game_id)
-            if game.quiz.owner_id != self.user.id or game.current >= 0:
+            if game.host_id != self.user.id or game.current >= 0:
                 return
             player, created = Player.objects.get_or_create(game=game, user=self.user)
             if not created:

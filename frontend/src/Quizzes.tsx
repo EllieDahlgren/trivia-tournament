@@ -4,10 +4,11 @@ import QuizEditor from './QuizEditor'
 import { blankQuestion } from './quiz'
 import type { Quiz } from './quiz'
 
-type Summary = { id: number; title: string }
+type Summary = { id: number; title: string; is_public?: boolean; author?: string }
+type Lists = { quizzes: Summary[]; public: Summary[] }
 
 export default function Quizzes({ onHost }: { onHost: (code: string) => void }) {
-  const [quizzes, setQuizzes] = useState<Summary[] | null>(null)
+  const [lists, setLists] = useState<Lists | null>(null)
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<Quiz | null>(null)
   const [message, setMessage] = useState('')
@@ -15,8 +16,8 @@ export default function Quizzes({ onHost }: { onHost: (code: string) => void }) 
 
   useEffect(() => {
     let stale = false
-    request<{ quizzes: Summary[] }>(`/api/quizzes/?q=${encodeURIComponent(search)}`)
-      .then(data => { if (!stale) setQuizzes(data.quizzes) })
+    request<Lists>(`/api/quizzes/?q=${encodeURIComponent(search)}`)
+      .then(data => { if (!stale) setLists(data) })
       .catch(() => { if (!stale) setMessage('Could not load quizzes.') })
     return () => { stale = true }
   }, [search, version])
@@ -62,18 +63,27 @@ export default function Quizzes({ onHost }: { onHost: (code: string) => void }) 
       <input type="search" aria-label="Search quizzes" placeholder="Search"
         value={search} onChange={e => setSearch(e.target.value)} />
       {message && <p role="alert">{message}</p>}
-      {quizzes === null ? <p role="status">Loading...</p>
-        : quizzes.length === 0 ? <p>No quizzes found.</p>
-        : <ul>
-          {quizzes.map(q => (
+      {lists === null ? <p role="status">Loading...</p> : <>
+        {lists.quizzes.length === 0 ? <p>No quizzes found.</p> : <ul>
+          {lists.quizzes.map(q => (
             <li key={q.id}>
-              {q.title}{' '}
+              {q.title} ({q.is_public ? 'public' : 'private'}){' '}
               <button onClick={() => host(q.id)}>Host</button>{' '}
               <button onClick={() => edit(q.id)}>Edit</button>{' '}
               <button onClick={() => remove(q)}>Delete</button>
             </li>
           ))}
         </ul>}
+        <h2>Public quizzes</h2>
+        {lists.public.length === 0 ? <p>No public quizzes found.</p> : <ul>
+          {lists.public.map(q => (
+            <li key={q.id}>
+              {q.title} by {q.author}{' '}
+              <button onClick={() => host(q.id)}>Host</button>
+            </li>
+          ))}
+        </ul>}
+      </>}
     </section>
   )
 }

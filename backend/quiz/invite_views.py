@@ -15,7 +15,7 @@ def send_invite(request, code):
     if not me.is_authenticated:
         return error("Please log in.", 401)
     game = get_object_or_404(Game, code=code.upper(), current=-1)
-    if game.quiz.owner != me and not game.players.filter(user=me).exists():
+    if game.host != me and not game.players.filter(user=me).exists():
         return error("You aren't in this lobby.", 403)
     try:
         link_id = int(json.loads(request.body)["friend"])
