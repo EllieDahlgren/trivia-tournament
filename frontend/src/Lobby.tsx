@@ -50,14 +50,14 @@ export default function Lobby({ code, onLeave }: { code: string; onLeave: () => 
           <p>Question {game.number + 1} of {game.total}</p>
           <h3>{game.text}</h3>
           <Countdown key={game.number} seconds={game.secondsLeft} onEnd={sync} />
-          {game.choices.map((choice, i) => (
-            <p key={i}>
-              <button disabled={!game.isPlayer || game.answered}
+          <div className="answers">
+            {game.choices.map((choice, i) => (
+              <button key={i} disabled={!game.isPlayer || game.answered}
                 onClick={() => send({ type: 'ANSWER_SUBMIT', number: game.number, choice: i })}>
                 {choice}
               </button>
-            </p>
-          ))}
+            ))}
+          </div>
           {game.answered && <p role="status">Answer locked in.</p>}
         </> : <>
           {game.type === 'SCORE_SYNC' && <p role="status">Correct answer: {game.answer}</p>}
