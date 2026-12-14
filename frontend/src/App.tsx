@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from './api'
 import type { User } from './api'
 import AuthForm from './AuthForm'
+import Quizzes from './Quizzes'
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
@@ -33,6 +34,7 @@ export default function App() {
         <>
           <p>Signed in as {user.username}</p>
           <button onClick={logOut}>Log out</button>
+          <Quizzes />
         </>
       ) : <AuthForm onLogin={setUser} />}
     </main>

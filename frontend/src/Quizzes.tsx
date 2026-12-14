@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react'
+import { request } from './api'
+import QuizEditor from './QuizEditor'
+import { blankQuestion } from './quiz'
+import type { Quiz } from './quiz'
+
+type Summary = { id: number; title: string }
+
+export default function Quizzes() {
+  const [quizzes, setQuizzes] = useState<Summary[] | null>(null)
+  const [search, setSearch] = useState('')
+  const [editing, setEditing] = useState<Quiz | null>(null)
+  const [message, setMessage] = useState('')
+  const [version, setVersion] = useState(0)
+
+  useEffect(() => {
+    let stale = false
+    request<{ quizzes: Summary[] }>(`/api/quizzes/?q=${encodeURIComponent(search)}`)
+      .then(data => { if (!stale) setQuizzes(data.quizzes) })
+      .catch(() => { if (!stale) setMessage('Could not load quizzes.') })
+    return () => { stale = true }
+  }, [search, version])
+
+  async function edit(id: number) {
+    try {
+      setEditing(await request<Quiz>(`/api/quizzes/${id}/`))
+      setMessage('')
+    } catch {
+      setMessage('Could not open that quiz.')
+    }
+  }
+
+  async function remove(quiz: Summary) {
+    if (!window.confirm(`Delete "${quiz.title}"?`)) return
+    try {
+      await request(`/api/quizzes/${quiz.id}/`, 'DELETE')
+      setVersion(v => v + 1)
+      setMessage('')
+    } catch {
+      setMessage('Delete failed.')
+    }
+  }
+
+  if (editing) {
+    return <QuizEditor initial={editing}
+      onDone={() => { setEditing(null); setVersion(v => v + 1) }} />
+  }
+
+  return (
+    <section>
+      <h2>My quizzes</h2>
+      <button onClick={() => setEditing({ title: '', questions: [blankQuestion()] })}>New quiz</button>{' '}
+      <input type="search" aria-label="Search quizzes" placeholder="Search"
+        value={search} onChange={e => setSearch(e.target.value)} />
+      {message && <p role="alert">{message}</p>}
+      {quizzes === null ? <p role="status">Loading...</p>
+        : quizzes.length === 0 ? <p>No quizzes found.</p>
+        : <ul>
+          {quizzes.map(q => (
+            <li key={q.id}>
+              {q.title}{' '}
+              <button onClick={() => edit(q.id)}>Edit</button>{' '}
+              <button onClick={() => remove(q)}>Delete</button>
+            </li>
+          ))}
+        </ul>}
+    </section>
+  )
+}

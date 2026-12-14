@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.urls import path
+from quiz import quiz_views
 
 from quiz import views
 
@@ -9,4 +10,6 @@ urlpatterns = [
     path("api/register/", views.register),
     path("api/login/", views.login_view),
     path("api/logout/", views.logout_view),
+    path("api/quizzes/", quiz_views.quiz_list),
+    path("api/quizzes/<int:quiz_id>/", quiz_views.quiz_detail),
 ]
